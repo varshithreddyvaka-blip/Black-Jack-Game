@@ -1,0 +1,172 @@
+import random
+
+class Card:
+    def __init__(self, suit, rank):
+        self.suit = suit
+        self.rank = rank
+
+    def __str__(self):
+        return f"{self.rank} of {self.suit}"
+
+    def get_value(self):
+        if self.rank in ['Jack', 'Queen', 'King']:
+            return 10
+        elif self.rank == 'Ace':
+            return 11
+        else:
+            return int(self.rank)
+
+class Deck:
+    def __init__(self):
+        self.cards = []
+        suits = ['Hearts', 'Diamonds', 'Clubs', 'Spades']
+        ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King', 'Ace']
+
+        for suit in suits:
+            for rank in ranks:
+                self.cards.append(Card(suit, rank))
+
+        random.shuffle(self.cards)
+
+    def deal_card(self):
+        return self.cards.pop()
+
+class Hand:
+    def __init__(self):
+        self.cards = []
+        self.value = 0
+        self.aces = 0
+
+    def add_card(self, card):
+        self.cards.append(card)
+        self.value += card.get_value()
+        if card.rank == 'Ace':
+            self.aces += 1
+        self.adjust_for_ace()
+
+    def adjust_for_ace(self):
+        while self.value > 21 and self.aces:
+            self.value -= 10
+            self.aces -= 1
+
+    def __str__(self):
+        hand_str = "Cards: "
+        for card in self.cards:
+            hand_str += str(card) + ", "
+        return hand_str[:-2] + f" (Value: {self.value})"
+
+class BlackjackGame:
+    def __init__(self):
+        self.deck = Deck()
+        self.player_hand = Hand()
+        self.dealer_hand = Hand()
+
+    def deal_initial_cards(self):
+        for _ in range(2):
+            self.player_hand.add_card(self.deck.deal_card())
+            self.dealer_hand.add_card(self.deck.deal_card())
+
+    def show_hands(self, hide_dealer_card=True):
+        print("\n--- CURRENT HANDS ---")
+        print(f"Player: {self.player_hand}")
+
+        if hide_dealer_card:
+            print(f"Dealer: {self.dealer_hand.cards[0]}, [Hidden Card] (Showing: {self.dealer_hand.cards[0].get_value()})")
+        else:
+            print(f"Dealer: {self.dealer_hand}")
+        print()
+
+    def player_turn(self):
+        while True:
+            self.show_hands()
+
+            if self.player_hand.value > 21:
+                print("BUST! You went over 21!")
+                return False
+
+            if self.player_hand.value == 21:
+                print("Blackjack! You got 21!")
+                return True
+
+            choice = input("Do you want to (h)it or (s)tand? ").lower().strip()
+
+            if choice in ['h', 'hit']:
+                self.player_hand.add_card(self.deck.deal_card())
+                print(f"You drew: {self.player_hand.cards[-1]}")
+            elif choice in ['s', 'stand']:
+                print("You chose to stand.")
+                return True
+            else:
+                print("Invalid choice. Please enter 'h' for hit or 's' for stand.")
+
+    def dealer_turn(self):
+        print("\n--- DEALER'S TURN ---")
+        self.show_hands(hide_dealer_card=False)
+
+        while self.dealer_hand.value < 17:
+            card = self.deck.deal_card()
+            self.dealer_hand.add_card(card)
+            print(f"Dealer draws: {card}")
+            print(f"Dealer's hand value: {self.dealer_hand.value}")
+
+        if self.dealer_hand.value > 21:
+            print("Dealer busts!")
+        else:
+            print(f"Dealer stands with {self.dealer_hand.value}")
+
+    def determine_winner(self):
+        print("\n--- FINAL RESULTS ---")
+        self.show_hands(hide_dealer_card=False)
+
+        player_value = self.player_hand.value
+        dealer_value = self.dealer_hand.value
+
+        if player_value > 21:
+            print("You lose! You busted.")
+        elif dealer_value > 21:
+            print("You win! Dealer busted.")
+        elif player_value > dealer_value:
+            print("You win! Your hand is higher.")
+        elif dealer_value > player_value:
+            print("You lose! Dealer's hand is higher.")
+        else:
+            print("It's a tie!")
+
+    def play(self):
+        print("Welcome to Blackjack!")
+        print("=" * 30)
+
+        self.deal_initial_cards()
+
+        # Check for immediate blackjack
+        if self.player_hand.value == 21:
+            print("BLACKJACK! You got 21 on your first two cards!")
+            self.show_hands(hide_dealer_card=False)
+            if self.dealer_hand.value == 21:
+                print("Dealer also has blackjack! It's a tie!")
+            else:
+                print("You win with blackjack!")
+            return
+
+        # Player's turn
+        if self.player_turn():
+            if self.player_hand.value <= 21:
+                # Dealer's turn
+                self.dealer_turn()
+
+        # Determine winner
+        self.determine_winner()
+
+def main():
+    while True:
+        game = BlackjackGame()
+        game.play()
+
+        play_again = input("\nDo you want to play another hand? (y/n): ").lower().strip()
+        if play_again not in ['y', 'yes']:
+            print("Thanks for playing Blackjack!")
+            break
+        print("\n" + "=" * 50 + "\n")
+
+if __name__ == "__main__":
+    main()
